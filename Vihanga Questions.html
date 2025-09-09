@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimalist Quiz: Sri Lanka Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #007AFF;
+            --correct-color: #34C759;
+            --wrong-color: #FF3B30;
+            --bg-color: #F2F2F7;
+            --container-bg: #FFFFFF;
+            --text-color: #1D1D1F;
+            --secondary-text-color: #6E6E73;
+            --font-main: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0.5rem;
+            box-sizing: border-box;
+            text-align: center;
+            overflow: hidden;
+        }
+        #fireworks-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .container {
+            background-color: var(--container-bg);
+            padding: 1.5rem 2rem;
+            border-radius: 20px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 550px;
+            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease-out;
+            position: absolute;
+            z-index: 10;
+        }
+        .container.hide {
+            opacity: 0;
+            transform: translateY(15px);
+            pointer-events: none;
+        }
+        .container.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        h1, h2 {
+            font-weight: 700;
+            color: var(--text-color);
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+        p {
+            color: var(--secondary-text-color);
+            font-size: 1rem;
+            line-height: 1.5;
+            margin-bottom: 1rem;
+        }
+        #name-input {
+            font-family: var(--font-main);
+            font-size: 1rem;
+            font-weight: 500;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #d1d1d6;
+            background-color: #f9f9f9;
+            color: var(--text-color);
+            width: 75%;
+            max-width: 300px;
+            margin: 0.5rem 0 1rem 0;
+            text-align: center;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        #name-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+        }
+        button {
+            font-family: var(--font-main);
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #fff;
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 10px;
+            padding: 14px 28px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+        button:hover {
+            background-color: #0056b3;
+            transform: scale(1.02);
+        }
+        #progress-container {
+            width: 100%;
+            height: 8px;
+            background-color: #e9e9ed;
+            border-radius: 4px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background-color: var(--primary-color);
+            border-radius: 4px;
+            transition: width 0.4s ease-in-out;
+        }
+        #quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        #timer {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        #score-tracker {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--secondary-text-color);
+        }
+        #question-text {
+            font-size: 1.4rem;
+            min-height: 60px;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 1.5rem;
+            line-height: 1.4;
+        }
+        #answer-buttons {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+        .answer-btn {
+            background-color: var(--container-bg);
+            border: 1px solid #d1d1d6;
+            color: var(--text-color);
+            text-align: left;
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            border-radius: 10px;
+        }
+        .answer-btn:hover {
+            border-color: var(--primary-color);
+            background-color: #f9f9f9;
+        }
+        .answer-btn.correct {
+            background-color: var(--correct-color);
+            border-color: var(--correct-color);
+            color: #fff;
+        }
+        .answer-btn.wrong {
+            background-color: var(--wrong-color);
+            border-color: var(--wrong-color);
+            color: #fff;
+        }
+        #play-again-btn {
+            background-color: var(--correct-color);
+        }
+        #play-again-btn:hover {
+            background-color: #2b9d4f;
+        }
+        footer {
+            position: fixed;
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #aaa;
+            z-index: 100;
+        }
+        @media (min-width: 550px) {
+            #answer-buttons {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 480px) {
+            .container {
+                padding: 1.2rem 1.5rem;
+            }
+            h1, h2 { font-size: 1.6rem; }
+            #question-text { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="fireworks-canvas"></canvas>
+
+    <div id="name-entry-screen" class="container show">
+        <h1>Quiz Challenge</h1>
+        <p>Enter your name to start.</p>
+        <input type="text" id="name-input" placeholder="Your Name">
+        <button id="submit-name-btn">Continue</button>
+    </div>
+
+    <div id="welcome-screen" class="container hide">
+        <h1 id="welcome-message"></h1>
+        <p>The Sri Lanka quiz is ready. You'll have 15 seconds for each question.</p>
+        <button id="start-btn">Start Quiz</button>
+    </div>
+
+    <div id="quiz-container" class="container hide">
+        <div id="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+        <div id="quiz-header">
+            <div id="timer">15</div>
+            <div id="score-tracker">Score: 0</div>
+        </div>
+        <p id="question-text"></p>
+        <div id="answer-buttons"></div>
+    </div>
+
+    <div id="final-score-screen" class="container hide">
+        <h2 id="final-message"></h2>
+        <p id="final-score"></p>
+        <button id="play-again-btn">Play Again</button>
+    </div>
+    
+    <footer>
+        Built by BEd23202434, R.M.T.Vihanga Rathnayake
+    </footer>
+
+    <audio id="correct-sound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3" preload="auto"></audio>
+    <audio id="wrong-sound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3" preload="auto"></audio>
+
+    <script>
+        const questions = [
+            { question: "What is the national flower of Sri Lanka?", answers: [ { text: "Rose", correct: false }, { text: "Blue Water Lily", correct: true }, { text: "Jasmine", correct: false }, { text: "Hibiscus", correct: false } ] }, { question: "Which city is famous for the 'Temple of the Tooth Relic'?", answers: [ { text: "Colombo", correct: false }, { text: "Galle", correct: false }, { text: "Anuradhapura", correct: false }, { text: "Kandy", correct: true } ] }, { question: "What is Sri Lanka's official national sport?", answers: [ { text: "Cricket", correct: false }, { text: "Volleyball", correct: true }, { text: "Rugby", correct: false }, { text: "Elle", correct: false } ] }, { question: "The famous rock fortress 'Sigiriya' was built by which king?", answers: [ { text: "King Kashyapa", correct: true }, { text: "King Dutugemunu", correct: false }, { text: "King Parakramabahu", correct: false }, { text: "King Devanampiya Tissa", correct: false } ] }, { question: "What is the main ingredient in the Sri Lankan dish 'Kiribath'?", answers: [ { text: "Lentils", correct: false }, { text: "Flour", correct: false }, { text: "Rice", correct: true }, { text: "Semolina", correct: false } ] }, { question: "What is the highest mountain in Sri Lanka?", answers: [ { text: "Adam's Peak (Sri Pada)", correct: false }, { text: "Pidurutalagala", correct: true }, { text: "Knuckles Mountain Range", correct: false }, { text: "Namunukula", correct: false } ] }, { question: "Which of these is a UNESCO World Heritage site located in Sri Lanka?", answers: [ { text: "Galle Fort", correct: true }, { text: "Jaffna Fort", correct: false }, { text: "Negombo Fort", correct: false }, { text: "Batticaloa Fort", correct: false } ] }, { question: "The Nine Arch Bridge is a famous landmark located near which town?", answers: [ { text: "Nuwara Eliya", correct: false }, { text: "Ella", correct: true }, { text: "Kandy", correct: false }, { text: "Haputale", correct: false } ] }, { question: "Sri Lanka was formerly known by what name under British rule?", answers: [ { text: "Serendib", correct: false }, { text: "Taprobane", correct: false }, { text: "Lanka", correct: false }, { text: "Ceylon", correct: true } ] }, { question: "What animal is prominently featured at the Pinnawala Elephant Orphanage?", answers: [ { text: "Leopards", correct: false }, { text: "Elephants", correct: true }, { text: "Tigers", correct: false }, { text: "Bears", correct: false } ] }
+        ];
+
+        const nameEntryScreen = document.getElementById('name-entry-screen');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const quizContainer = document.getElementById('quiz-container');
+        const finalScoreScreen = document.getElementById('final-score-screen');
+        const nameInput = document.getElementById('name-input');
+        const submitNameBtn = document.getElementById('submit-name-btn');
+        const startBtn = document.getElementById('start-btn');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const welcomeMessage = document.getElementById('welcome-message');
+        const progressBar = document.getElementById('progress-bar');
+        const timerEl = document.getElementById('timer');
+        const scoreTrackerEl = document.getElementById('score-tracker');
+        const questionTextEl = document.getElementById('question-text');
+        const answerButtonsEl = document.getElementById('answer-buttons');
+        const finalMessage = document.getElementById('final-message');
+        const finalScoreEl = document.getElementById('final-score');
+        const correctSound = document.getElementById('correct-sound');
+        const wrongSound = document.getElementById('wrong-sound');
+
+        let currentQuestionIndex, score, timerInterval, playerName;
+        const TIME_LIMIT = 15;
+
+        const canvas = document.getElementById('fireworks-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        function createParticle(x, y) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 5 + 2;
+            const color = `hsl(${Math.random() * 60}, 100%, 50%)`;
+            return { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, alpha: 1, color };
+        }
+
+        function triggerFireworks() {
+            const x = Math.random() * canvas.width;
+            const y = Math.random() * canvas.height * 0.5;
+            for (let i = 0; i < 80; i++) {
+                particles.push(createParticle(x, y));
+            }
+        }
+
+        function animateFireworks() {
+            ctx.globalAlpha = 0.1;
+            ctx.fillStyle = getComputedStyle(document.body).backgroundColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.globalAlpha = 1;
+            
+            particles.forEach((p, i) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.02;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                } else {
+                    ctx.globalAlpha = p.alpha;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2, false);
+                    ctx.fillStyle = p.color;
+                    ctx.fill();
+                }
+            });
+            requestAnimationFrame(animateFireworks);
+        }
+
+        submitNameBtn.addEventListener('click', submitName);
+        startBtn.addEventListener('click', startGame);
+        playAgainBtn.addEventListener('click', restartGame);
+        nameInput.addEventListener('keypress', e => (e.key === 'Enter') && submitName());
+
+        function switchScreen(hide, show) {
+            hide.classList.remove('show');
+            hide.classList.add('hide');
+            setTimeout(() => {
+                show.classList.remove('hide');
+                show.classList.add('show');
+            }, 300);
+        }
+
+        function submitName() {
+            playerName = nameInput.value.trim();
+            if (playerName) {
+                welcomeMessage.innerText = `Welcome, ${playerName}!`;
+                switchScreen(nameEntryScreen, welcomeScreen);
+            } else {
+                nameInput.focus();
+                nameInput.placeholder = "Please enter your name";
+            }
+        }
+
+        function startGame() {
+            switchScreen(welcomeScreen, quizContainer);
+            currentQuestionIndex = 0;
+            score = 0;
+            updateScoreTracker();
+            showQuestion();
+        }
+
+        function showQuestion() {
+            resetState();
+            startTimer();
+            updateProgressBar();
+            const currentQuestion = questions[currentQuestionIndex];
+            questionTextEl.innerText = currentQuestion.question;
+            currentQuestion.answers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('answer-btn');
+                button.dataset.correct = answer.correct;
+                button.addEventListener('click', selectAnswer);
+                answerButtonsEl.appendChild(button);
+            });
+        }
+        
+        function startTimer() {
+            let timeLeft = TIME_LIMIT;
+            timerEl.textContent = timeLeft;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerEl.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+        
+        function handleTimeout() {
+            wrongSound.play();
+            disableButtonsAndProceed(false, true);
+        }
+
+        function selectAnswer(e) {
+            clearInterval(timerInterval);
+            const selectedButton = e.target;
+            const isCorrect = selectedButton.dataset.correct === 'true';
+
+            if (isCorrect) {
+                score++;
+                correctSound.play();
+                triggerFireworks();
+            } else {
+                wrongSound.play();
+            }
+            updateScoreTracker();
+            disableButtonsAndProceed(isCorrect, false, selectedButton);
+        }
+        
+        function disableButtonsAndProceed(isCorrect, timedOut = false, selectedButton = null) {
+            Array.from(answerButtonsEl.children).forEach(button => {
+                if (button.dataset.correct === 'true') {
+                    button.classList.add('correct');
+                } else if (!isCorrect && button === selectedButton) {
+                     button.classList.add('wrong');
+                }
+                button.disabled = true;
+            });
+            
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < questions.length) {
+                    showQuestion();
+                } else {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            switchScreen(quizContainer, finalScoreScreen);
+            finalMessage.innerText = (score < 5) ? `Next time you'll do better, ${playerName}!` : `Great job, ${playerName}!`;
+            finalScoreEl.innerText = `Your final score is ${score} out of ${questions.length}.`;
+        }
+        
+        function restartGame() {
+            switchScreen(finalScoreScreen, welcomeScreen);
+        }
+
+        function resetState() {
+            while (answerButtonsEl.firstChild) {
+                answerButtonsEl.removeChild(answerButtonsEl.firstChild);
+            }
+        }
+
+        function updateScoreTracker() {
+            scoreTrackerEl.innerText = `Score: ${score}`;
+        }
+        
+        function updateProgressBar() {
+            const progressPercentage = ((currentQuestionIndex) / questions.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+        }
+
+        animateFireworks();
+    </script>
+</body>
+</html>
